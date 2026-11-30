@@ -1,6 +1,6 @@
 import Order from "../models/Order.js";
 import Product from "../models/Product.js";
-import Setting from "../models/Setting.js";
+import { getCachedSettings, invalidateProductsCache } from "../utils/storeCache.js";
 
 const allowed = ["pending", "confirmed", "processing", "shipped", "delivered", "cancelled"];
 
@@ -20,7 +20,7 @@ export async function createOrder(req, res) {
   const subtotal = normalized.reduce((sum, item) => sum + item.price * item.quantity, 0);
   const normalizedArea = deliveryArea === "outside_dhaka" ? "outside_dhaka" : "inside_dhaka";
   
-  const settings = await Setting.findOne({ key: "site_settings" }).lean();
+  const settings = await getCachedSettings();
   const feeInside = Number(settings?.deliveryInsideDhaka) || 80;
   const feeOutside = Number(settings?.deliveryOutsideDhaka) || 140;
 
@@ -37,7 +37,10 @@ export async function createOrder(req, res) {
     total: subtotal + deliveryFee,
     note
   });
-  for (const item of normalized) await Product.findByIdAndUpdate(item.product, { $inc: { stock: -item.quantity } });
+  await Promise.all(
+    normalized.map((item) => Product.findByIdAndUpdate(item.product, { $inc: { stock: -item.quantity } }))
+  );
+  invalidateProductsCache();
   res.status(201).json(order);
 }
 export async function listOrders(req, res) {
@@ -49,7 +52,7 @@ export async function listOrders(req, res) {
     { "customer.name": { $regex: search, $options: "i" } },
     { "customer.phone": { $regex: search, $options: "i" } }
   ];
-  res.json(await Order.find(filter).sort({ createdAt: -1 }).limit(300));
+  res.json(await Order.find(filter).sort({ createdAt: -1 }).limit(300).lean());
 }
 export async function getOrder(req, res) {
   const order = await Order.findById(req.params.id);

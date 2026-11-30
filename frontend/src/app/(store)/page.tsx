@@ -42,12 +42,13 @@ const defaultSlides = [
 
 let cachedProducts: Product[] | null = null;
 let cachedCategories: Category[] | null = null;
+let cachedBanners: any[] | null = null;
 
 function HomeContent() {
   const searchParams = useSearchParams();
   const [products, setProducts] = useState<Product[]>(cachedProducts || []);
   const [categories, setCategories] = useState<Category[]>(cachedCategories || []);
-  const [banners, setBanners] = useState<any[]>(defaultSlides);
+  const [banners, setBanners] = useState<any[]>(cachedBanners || defaultSlides);
   const [slide, setSlide] = useState(0);
   const [filter, setFilter] = useState("all");
   const [search, setSearch] = useState("");
@@ -119,6 +120,7 @@ function HomeContent() {
       }
 
       if (slides.length > 0) {
+        cachedBanners = slides;
         setBanners(slides);
       }
     });
