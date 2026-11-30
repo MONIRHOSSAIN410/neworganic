@@ -14,7 +14,9 @@ import orderRoutes from "./routes/orderRoutes.js";
 import dashboardRoutes from "./routes/dashboardRoutes.js";
 import bannerRoutes from "./routes/bannerRoutes.js";
 import settingRoutes from "./routes/settingRoutes.js";
+import mediaRoutes from "./routes/mediaRoutes.js";
 import { notFound, errorHandler } from "./middleware/errors.js";
+import { warmStoreCache } from "./utils/storeCache.js";
 
 const app = express();
 
@@ -28,6 +30,7 @@ app.use(cors({
 app.use(express.json({ limit: "25mb" }));
 app.use(express.urlencoded({ limit: "25mb", extended: true }));
 app.use(morgan("dev"));
+app.use("/api/media", mediaRoutes);
 app.use("/api", rateLimit({ windowMs: 15 * 60 * 1000, limit: 500, standardHeaders: "draft-7", legacyHeaders: false }));
 app.get("/api/health", (req, res) => res.json({ status: "ok", service: "GreenBasket API" }));
 app.use("/api/auth", authRoutes);
@@ -52,5 +55,6 @@ async function bootstrap() {
   }
   const port = process.env.PORT || 5000;
   app.listen(port, () => console.log(`GreenBasket API listening on ${port}`));
+  warmStoreCache().catch((err) => console.error("Cache warmup failed:", err));
 }
 bootstrap().catch(err => { console.error("Startup failed:", err); process.exit(1); });
